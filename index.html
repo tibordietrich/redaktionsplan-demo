@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Circly Redaktionsplan · Absatzprognose erstellen</title>
+<style>
+  :root{
+    --ink:#0F2430;
+    --ink-soft:#33474F;
+    --muted:#67787F;
+    --bg:#F4F7F6;
+    --card:#FFFFFF;
+    --line:#E4EAE8;
+    --line-soft:#EEF2F1;
+    --primary:#11B5A4;
+    --primary-dark:#0C9385;
+    --primary-soft:#E5F6F4;
+
+    /* Funnel stage colors */
+    --creation:#11B5A4;
+    --creation-bg:#E5F6F4;
+    --capture:#3B82C4;
+    --capture-bg:#E7F0FA;
+    --conversion:#E08A19;
+    --conversion-bg:#FBF0DD;
+    --retention:#8B5CF6;
+    --retention-bg:#F0EBFD;
+
+    --radius:14px;
+    --shadow:0 1px 2px rgba(15,36,48,.05), 0 8px 24px -12px rgba(15,36,48,.12);
+    --shadow-hover:0 2px 6px rgba(15,36,48,.08), 0 16px 36px -14px rgba(15,36,48,.22);
+    --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:var(--font);
+    color:var(--ink);
+    background:var(--bg);
+    -webkit-font-smoothing:antialiased;
+    line-height:1.45;
+  }
+
+  /* ---------- Header ---------- */
+  .topbar{
+    background:var(--card);
+    border-bottom:1px solid var(--line);
+    padding:22px 32px 18px;
+  }
+  .topbar-inner{max-width:1640px;margin:0 auto}
+  .brand{display:flex;align-items:center;gap:11px;margin-bottom:14px}
+  .logo-dot{
+    width:30px;height:30px;border-radius:9px;flex:0 0 auto;
+    background:linear-gradient(135deg,var(--primary),var(--primary-dark));
+    position:relative;
+  }
+  .logo-dot::after{
+    content:"";position:absolute;inset:9px;border-radius:50%;
+    border:2.5px solid #fff;border-right-color:transparent;transform:rotate(-30deg);
+  }
+  .brand-name{font-weight:700;font-size:18px;letter-spacing:-.01em}
+  .brand-name span{color:var(--primary)}
+  .brand-sep{color:var(--line);font-weight:300;font-size:18px}
+  .brand-sub{font-size:13px;color:var(--muted);font-weight:500}
+
+  .headline-row{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap}
+  .topic-eyebrow{
+    display:inline-block;font-size:11px;font-weight:700;letter-spacing:.09em;
+    text-transform:uppercase;color:var(--primary-dark);
+    background:var(--primary-soft);padding:4px 10px;border-radius:6px;margin-bottom:9px;
+  }
+  h1{font-size:27px;letter-spacing:-.02em;font-weight:700;line-height:1.15}
+  .lede{font-size:14px;color:var(--muted);margin-top:5px;max-width:640px}
+  .period-pill{
+    font-size:13px;font-weight:600;color:var(--ink-soft);
+    border:1px solid var(--line);border-radius:999px;padding:8px 16px;
+    background:var(--card);white-space:nowrap;
+  }
+  .period-pill b{color:var(--primary-dark)}
+
+  /* ---------- Controls ---------- */
+  .controls{
+    max-width:1640px;margin:0 auto;padding:16px 32px 0;
+    display:flex;gap:20px;align-items:flex-end;flex-wrap:wrap;
+  }
+  .filters{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
+  .filter{display:flex;flex-direction:column;gap:5px}
+  .filter label{font-size:11px;font-weight:600;color:var(--muted);letter-spacing:.02em;padding-left:2px}
+  .filter select{
+    appearance:none;-webkit-appearance:none;
+    font-family:var(--font);font-size:13px;font-weight:500;color:var(--ink);
+    background:var(--card);border:1px solid var(--line);border-radius:9px;
+    padding:8px 30px 8px 12px;min-width:140px;cursor:pointer;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'><path d='M3 4.5L6 7.5L9 4.5' stroke='%2367787F' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+    background-repeat:no-repeat;background-position:right 11px center;
+    transition:border-color .15s, box-shadow .15s;
+  }
+  .filter select:hover{border-color:#CdD8d5}
+  .filter select:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft)}
+  .filter select.active{border-color:var(--primary);background-color:var(--primary-soft);color:var(--primary-dark);font-weight:600}
+  .reset-btn{
+    font-family:var(--font);font-size:13px;font-weight:600;color:var(--ink-soft);
+    background:var(--card);border:1px solid var(--line);border-radius:9px;
+    padding:8px 16px;cursor:pointer;height:35px;transition:.15s;
+  }
+  .reset-btn:hover{border-color:#CdD8d5;color:var(--ink)}
+  .count{
+    margin-left:auto;font-size:13px;color:var(--muted);font-weight:500;white-space:nowrap;padding-bottom:8px;
+  }
+  .count b{color:var(--ink);font-weight:700}
+
+  /* ---------- Legend ---------- */
+  .legend{
+    max-width:1640px;margin:14px auto 0;padding:0 32px;
+    display:flex;gap:20px;flex-wrap:wrap;align-items:center;
+  }
+  .legend-title{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+  .legend-item{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:500;color:var(--ink-soft)}
+  .legend-swatch{width:11px;height:11px;border-radius:3px;flex:0 0 auto}
+
+  /* ---------- Board ---------- */
+  .board-wrap{max-width:1640px;margin:0 auto;padding:18px 32px 60px;overflow-x:auto}
+  .board{display:grid;grid-template-columns:repeat(7,minmax(236px,1fr));gap:14px;min-width:1700px}
+  .month-col{display:flex;flex-direction:column;gap:12px}
+  .month-head{
+    position:sticky;top:0;z-index:2;
+    background:var(--bg);padding:4px 2px 8px;
+    display:flex;align-items:baseline;justify-content:space-between;
+    border-bottom:2px solid var(--line);
+  }
+  .month-name{font-size:15px;font-weight:700;letter-spacing:-.01em}
+  .month-name span{color:var(--muted);font-weight:500;font-size:13px;margin-left:5px}
+  .month-count{font-size:12px;font-weight:600;color:var(--muted)}
+
+  /* ---------- Card ---------- */
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    border-left:4px solid var(--line);
+    padding:13px 14px 12px;cursor:pointer;box-shadow:var(--shadow);
+    transition:transform .14s, box-shadow .14s, border-color .14s;
+  }
+  .card:hover{transform:translateY(-2px);box-shadow:var(--shadow-hover)}
+  .card.s-creation{border-left-color:var(--creation)}
+  .card.s-capture{border-left-color:var(--capture)}
+  .card.s-conversion{border-left-color:var(--conversion)}
+  .card.s-retention{border-left-color:var(--retention)}
+
+  .card-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+  .format-tag{
+    font-size:10.5px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;
+    padding:3px 8px;border-radius:6px;color:var(--ink-soft);background:var(--line-soft);
+  }
+  .status-dot{display:flex;align-items:center;gap:5px;font-size:11px;font-weight:600;color:var(--muted)}
+  .status-dot i{width:8px;height:8px;border-radius:50%;display:inline-block}
+
+  .card-title{font-size:14px;font-weight:650;line-height:1.3;letter-spacing:-.01em;color:var(--ink);margin-bottom:9px}
+  .card-meta{display:flex;flex-wrap:wrap;gap:5px}
+  .chip{
+    font-size:10.5px;font-weight:600;padding:2.5px 7px;border-radius:5px;
+    color:var(--ink-soft);background:var(--line-soft);white-space:nowrap;
+  }
+  .chip.funnel{color:#fff}
+  .chip.persona{background:#EEF2F1;color:var(--ink-soft)}
+  .card-repurpose{display:flex;align-items:center;gap:6px;margin-top:10px;padding-top:9px;border-top:1px solid var(--line-soft);flex-wrap:wrap}
+  .repurpose-ico{display:inline-flex;align-items:center;gap:3px;font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+  .repurpose-ico svg{width:12px;height:12px}
+  .rp-chip{font-size:10px;font-weight:600;background:var(--primary-soft);color:var(--primary-dark);padding:2px 7px;border-radius:5px;white-space:nowrap}
+  .card-foot{display:flex;justify-content:space-between;align-items:center;margin-top:9px}
+  .cta-mini{font-size:11px;font-weight:600;color:var(--primary-dark)}
+  .owner-mini{font-size:11px;font-weight:500;color:var(--muted)}
+
+  .empty-month{font-size:12px;color:#A9B6B2;text-align:center;padding:24px 8px;border:1.5px dashed var(--line);border-radius:12px}
+
+  /* ---------- Modal ---------- */
+  .overlay{
+    position:fixed;inset:0;background:rgba(15,36,48,.42);backdrop-filter:blur(2px);
+    display:none;align-items:center;justify-content:center;padding:24px;z-index:50;
+  }
+  .overlay.open{display:flex}
+  .modal{
+    background:var(--card);border-radius:18px;max-width:560px;width:100%;
+    max-height:88vh;overflow-y:auto;box-shadow:0 30px 80px -20px rgba(15,36,48,.5);
+    animation:pop .18s ease;
+  }
+  @keyframes pop{from{transform:translateY(10px) scale(.98);opacity:0}to{transform:none;opacity:1}}
+  .modal-head{padding:22px 26px 18px;border-bottom:1px solid var(--line);position:relative}
+  .modal-stage-bar{height:4px;border-radius:4px;width:46px;margin-bottom:13px}
+  .modal-month{font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.02em}
+  .modal h2{font-size:19px;letter-spacing:-.02em;line-height:1.25;margin-top:4px;padding-right:30px}
+  .modal-close{
+    position:absolute;top:18px;right:18px;width:30px;height:30px;border-radius:8px;
+    border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:16px;color:var(--muted);
+    display:flex;align-items:center;justify-content:center;transition:.15s;
+  }
+  .modal-close:hover{background:var(--line-soft);color:var(--ink)}
+  .modal-body{padding:8px 26px 26px}
+  .field-grid{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line-soft);border:1px solid var(--line-soft);border-radius:12px;overflow:hidden;margin-top:16px}
+  .field{background:var(--card);padding:12px 14px}
+  .field.full{grid-column:1 / -1}
+  .field-label{font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+  .field-value{font-size:13.5px;font-weight:550;color:var(--ink);line-height:1.4}
+  .field-value .badge{display:inline-block;padding:2px 9px;border-radius:6px;font-size:12px;font-weight:600}
+  .repurpose-tags{display:flex;flex-wrap:wrap;gap:5px}
+  .repurpose-tags span{font-size:11px;font-weight:600;background:var(--primary-soft);color:var(--primary-dark);padding:2px 8px;border-radius:5px}
+
+  /* Repurposing checklist (sub-tasks) */
+  .subtasks-head{display:flex;align-items:center;justify-content:space-between;margin:20px 0 9px}
+  .subtasks-head .st-title{font-size:13px;font-weight:700;color:var(--ink);display:flex;align-items:center;gap:6px}
+  .subtasks-head .st-title svg{width:15px;height:15px;color:var(--primary)}
+  .st-progress{font-size:11.5px;font-weight:600;color:var(--muted)}
+  .st-progress.done{color:var(--primary-dark)}
+  .subtasks{display:flex;flex-direction:column;gap:7px}
+  .subtask{
+    display:flex;align-items:center;gap:11px;padding:11px 13px;border:1px solid var(--line);
+    border-radius:10px;cursor:pointer;user-select:none;transition:.14s;background:var(--card);
+  }
+  .subtask:hover{border-color:#CdD8d5;background:#FBFCFC}
+  .subtask .box{
+    width:19px;height:19px;flex:0 0 auto;border:2px solid #CBD5D2;border-radius:6px;
+    display:flex;align-items:center;justify-content:center;transition:.14s;
+  }
+  .subtask .box svg{width:12px;height:12px;color:#fff;opacity:0;transition:opacity .12s}
+  .subtask .st-label{font-size:13px;font-weight:600;color:var(--ink-soft)}
+  .subtask .st-sub{font-size:11px;color:var(--muted);font-weight:500;margin-left:auto}
+  .subtask.checked{background:var(--primary-soft);border-color:var(--primary)}
+  .subtask.checked .box{background:var(--primary);border-color:var(--primary)}
+  .subtask.checked .box svg{opacity:1}
+  .subtask.checked .st-label{color:var(--primary-dark);text-decoration:line-through;text-decoration-color:rgba(12,147,133,.4)}
+
+  /* Thema label on card */
+  .card-thema{
+    display:flex;align-items:center;gap:6px;font-size:10px;font-weight:700;
+    letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:9px;
+  }
+  .card-thema .tdot{width:8px;height:8px;border-radius:3px;flex:0 0 auto}
+  /* Thema legend chips */
+  .legend.themen{margin-top:8px}
+  .legend-item .legend-swatch.sq{border-radius:3px}
+
+  .footer-note{max-width:1640px;margin:0 auto;padding:0 32px 50px;font-size:12px;color:#9AA8A4;text-align:center}
+
+  @media (max-width:760px){
+    .topbar,.controls,.legend,.board-wrap,.footer-note{padding-left:18px;padding-right:18px}
+    h1{font-size:22px}
+    .count{margin-left:0}
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="logo-dot"></div>
+      <div class="brand-name">circly<span>.</span></div>
+      <div class="brand-sep">/</div>
+      <div class="brand-sub">Content & Demand · Redaktionsplan</div>
+    </div>
+    <div class="headline-row">
+      <div>
+        <span class="topic-eyebrow">Content-Kalender 2026</span>
+        <h1>Redaktionsplan</h1>
+        <p class="lede">Planung entlang des Funnels – von Demand Creation bis Retention. Mehrere Überthemen, strukturiert nach Zielpersona, Funnel-Stufe und Marketingziel, nicht nur nach Suchvolumen.</p>
+      </div>
+      <div class="period-pill">Planungszeitraum · <b>Juni–Dezember 2026</b></div>
+    </div>
+  </div>
+</header>
+
+<section class="controls">
+  <div class="filters" id="filters">
+    <div class="filter"><label>Thema</label><select data-key="thema"><option value="">Alle</option></select></div>
+    <div class="filter"><label>Funnel Stage</label><select data-key="funnel"><option value="">Alle</option></select></div>
+    <div class="filter"><label>Zielpersona</label><select data-key="persona"><option value="">Alle</option></select></div>
+    <div class="filter"><label>Format</label><select data-key="format"><option value="">Alle</option></select></div>
+    <div class="filter"><label>Status</label><select data-key="status"><option value="">Alle</option></select></div>
+    <button class="reset-btn" id="reset">Zurücksetzen</button>
+  </div>
+  <div class="count" id="count"></div>
+</section>
+
+<div class="legend themen" id="themenLegend">
+  <span class="legend-title">Thema</span>
+</div>
+
+<div class="board-wrap">
+  <div class="board" id="board"></div>
+</div>
+
+<p class="footer-note">Mockup · Redaktionsplan-Tool für Circly · Monate auf der X-Achse (Juni–Dezember 2026) · Überthemen „Absatzprognose erstellen" & „Bestellvorschläge automatisieren"</p>
+
+<!-- Modal -->
+<div class="overlay" id="overlay">
+  <div class="modal" id="modal"></div>
+</div>
+
+<script>
+/* ---------- Icons ---------- */
+const RECYCLE_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 19H4.8a2 2 0 0 1-1.7-3l1.2-2"/><path d="m12 4 2.5 4"/><path d="M9.3 4.5 12 4l-.5 2.7"/><path d="M16.9 19.5 19 16l1.9 3.3a2 2 0 0 1-1.7 3H16"/><path d="m20 9-1.2-2.1a2 2 0 0 0-1.7-1H14"/><path d="M8 19h8"/></svg>`;
+const CHECK_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
+
+/* ---------- Sub-task (repurposing) completion state, in-memory per session ---------- */
+const checkState = {}; // key: `${itemIdx}::${channel}` -> true
+
+/* ---------- Stage config ---------- */
+const STAGE = {
+  "Creation":   {label:"Demand Creation", cls:"s-creation",   color:"var(--creation)",   bg:"var(--creation-bg)",   ink:"#0C9385"},
+  "Capture":    {label:"Demand Capture",  cls:"s-capture",    color:"var(--capture)",    bg:"var(--capture-bg)",    ink:"#2C6DAD"},
+  "Conversion": {label:"Conversion",      cls:"s-conversion", color:"var(--conversion)", bg:"var(--conversion-bg)", ink:"#B96E0E"},
+  "Retention":  {label:"Retention",       cls:"s-retention",  color:"var(--retention)",  bg:"var(--retention-bg)",  ink:"#6D44CC"}
+};
+const STATUS_COLOR = {
+  "Idee":"#A9B6B2","Briefing":"#3B82C4","Draft":"#E08A19","Review":"#8B5CF6","Live":"#11B5A4","Refresh":"#0C9385"
+};
+const MONTHS = ["Juni","Juli","August","September","Oktober","November","Dezember"];
+const MONTH_NUM = {"Juni":"06","Juli":"07","August":"08","September":"09","Oktober":"10","November":"11","Dezember":"12"};
+
+/* ---------- Überthemen (top-level topic pillars) ---------- */
+const THEMA = {
+  "Absatzprognose erstellen":      {short:"Absatzprognose",   color:"#0F766E"},
+  "Bestellvorschläge automatisieren":{short:"Bestellvorschläge", color:"#C2410C"}
+};
+
+/* ---------- Editorial data ---------- */
+const ITEMS = [
+  /* ===== JUNI ===== */
+  {month:"Juni", thema:"Absatzprognose erstellen", title:"Absatzprognose erstellen: Der komplette Leitfaden für die FMCG-Disposition",
+   cluster:"Grundlagen & Definition", seo:"Pillar Page", funnel:"Capture", persona:"Dispo", goal:"Reichweite",
+   format:"Blog", cta:"Checkliste", repurpose:["LinkedIn","Newsletter"], kpi:"Ranking", owner:"Marketing", status:"Live"},
+
+  {month:"Juni", thema:"Bestellvorschläge automatisieren", title:"Bestellvorschläge automatisieren: Vom ERP-Datensatz zur fertigen Bestellmenge",
+   cluster:"Grundlagen & Definition", seo:"Pillar Page", funnel:"Capture", persona:"IT", goal:"MQL",
+   format:"Blog", cta:"Datencheck", repurpose:["Sales Snippet","LinkedIn"], kpi:"Ranking", owner:"Marketing", status:"Draft"},
+
+  /* ===== JULI ===== */
+  {month:"Juli", thema:"Absatzprognose erstellen", title:"Warum Bauchgefühl in der Beschaffung teuer wird – Founder Field Notes",
+   cluster:"Pain & Awareness", seo:"–", funnel:"Creation", persona:"Dispo", goal:"Reichweite",
+   format:"LinkedIn", cta:"Newsletter", repurpose:["Newsletter"], kpi:"Engagement", owner:"Marketing", status:"Live"},
+
+  {month:"Juli", thema:"Bestellvorschläge automatisieren", title:"Fehlbestände vs. Überbestand: Die wahren Kosten manueller Disposition",
+   cluster:"Pain & Awareness", seo:"–", funnel:"Creation", persona:"CFO", goal:"Reichweite",
+   format:"LinkedIn", cta:"Newsletter", repurpose:["Newsletter","Sales Snippet"], kpi:"Engagement", owner:"Marketing", status:"Draft"},
+
+  /* ===== AUGUST ===== */
+  {month:"August", thema:"Absatzprognose erstellen", title:"Absatzprognose in 60 Sekunden erklärt",
+   cluster:"Grundlagen & Definition", seo:"–", funnel:"Creation", persona:"Supply Chain", goal:"Reichweite",
+   format:"Video", cta:"Demo", repurpose:["LinkedIn","Newsletter"], kpi:"Engagement", owner:"Marketing", status:"Briefing"},
+
+  {month:"August", thema:"Absatzprognose erstellen", title:"Aus ERP-Daten werden belastbare Forecasts: Datenanforderungen im Check",
+   cluster:"ERP & Datenqualität", seo:"Cluster-Artikel", funnel:"Capture", persona:"IT", goal:"MQL",
+   format:"Blog", cta:"Datencheck", repurpose:["Sales Snippet","LinkedIn"], kpi:"MQL", owner:"Marketing", status:"Idee"},
+
+  {month:"August", thema:"Bestellvorschläge automatisieren", title:"MOQ, BOQ & Lieferzeit: Wie ein Bestellvorschlag wirklich entsteht",
+   cluster:"Funktionsweise", seo:"Cluster-Artikel", funnel:"Capture", persona:"Dispo", goal:"Reichweite",
+   format:"Blog", cta:"Checkliste", repurpose:["LinkedIn"], kpi:"Ranking", owner:"Marketing", status:"Idee"},
+
+  /* ===== SEPTEMBER ===== */
+  {month:"September", thema:"Absatzprognose erstellen", title:"Forecasting Readiness Check: Wie prognosefähig sind Ihre Daten?",
+   cluster:"ERP & Datenqualität", seo:"How-to / Interaktiv", funnel:"Conversion", persona:"Supply Chain", goal:"MQL",
+   format:"Webinar", cta:"Datencheck", repurpose:["Webinar","Newsletter","Sales Snippet"], kpi:"MQL", owner:"Marketing", status:"Briefing"},
+
+  {month:"September", thema:"Absatzprognose erstellen", title:"Aktionen & Saisonalität: Nachfragespitzen richtig prognostizieren",
+   cluster:"Aktionen & Saison", seo:"Cluster-Artikel", funnel:"Capture", persona:"Dispo", goal:"Reichweite",
+   format:"Blog", cta:"Checkliste", repurpose:["LinkedIn","Newsletter"], kpi:"Ranking", owner:"Marketing", status:"Idee"},
+
+  {month:"September", thema:"Bestellvorschläge automatisieren", title:"Live-Demo: Bestellvorschläge in 15 Minuten verstehen",
+   cluster:"Demo & Conversion", seo:"–", funnel:"Conversion", persona:"Supply Chain", goal:"MQL",
+   format:"Webinar", cta:"Demo", repurpose:["Webinar","Sales Snippet"], kpi:"SQL", owner:"Marketing", status:"Idee"},
+
+  /* ===== OKTOBER ===== */
+  {month:"Oktober", thema:"Absatzprognose erstellen", title:"Circly vs. Netstock: Absatzprognose-Tools im Vergleich",
+   cluster:"Vergleich & Buying", seo:"Vergleichsseite", funnel:"Conversion", persona:"CFO", goal:"MQL",
+   format:"Blog", cta:"Demo", repurpose:["Sales Snippet","LinkedIn"], kpi:"SQL", owner:"Marketing", status:"Idee"},
+
+  {month:"Oktober", thema:"Absatzprognose erstellen", title:"Case Study: Wie Nah&Frisch zum KI-Pionier in der Beschaffung wurde",
+   cluster:"Proof & Referenz", seo:"–", funnel:"Conversion", persona:"CFO", goal:"Sales Enablement",
+   format:"Case", cta:"Demo", repurpose:["Sales Snippet","LinkedIn","Newsletter"], kpi:"SQL", owner:"Sales", status:"Draft"},
+
+  {month:"Oktober", thema:"Bestellvorschläge automatisieren", title:"Bestellvorschläge direkt im ERP: weniger manuelle Prüfungen",
+   cluster:"ERP-Integration", seo:"Cluster-Artikel", funnel:"Capture", persona:"IT", goal:"MQL",
+   format:"Blog", cta:"Datencheck", repurpose:["Sales Snippet"], kpi:"MQL", owner:"Marketing", status:"Idee"},
+
+  /* ===== NOVEMBER ===== */
+  {month:"November", thema:"Absatzprognose erstellen", title:"ROI der Absatzprognose: Working Capital sichern, Verderb senken",
+   cluster:"Business Case & ROI", seo:"–", funnel:"Conversion", persona:"CFO", goal:"Sales Enablement",
+   format:"Webinar", cta:"Demo", repurpose:["Webinar","Sales Snippet"], kpi:"SQL", owner:"Marketing", status:"Idee"},
+
+  {month:"November", thema:"Absatzprognose erstellen", title:"FAQ: Die häufigsten Fragen zur Einführung einer Absatzprognose",
+   cluster:"Grundlagen & Definition", seo:"FAQ-Snippet (AIO)", funnel:"Capture", persona:"Supply Chain", goal:"Reichweite",
+   format:"FAQ", cta:"Checkliste", repurpose:["Newsletter","LinkedIn"], kpi:"Ranking", owner:"Marketing", status:"Idee"},
+
+  {month:"November", thema:"Bestellvorschläge automatisieren", title:"Vom Vorschlag zur Bestellung: Disposition unter Druck entlasten",
+   cluster:"Disposition-Alltag", seo:"Cluster-Artikel", funnel:"Capture", persona:"Dispo", goal:"Reichweite",
+   format:"Blog", cta:"Checkliste", repurpose:["LinkedIn","Newsletter"], kpi:"Engagement", owner:"Marketing", status:"Idee"},
+
+  /* ===== DEZEMBER ===== */
+  {month:"Dezember", thema:"Absatzprognose erstellen", title:"Best-Practice Session: Forecast-Genauigkeit kontinuierlich verbessern",
+   cluster:"Adoption & Vertrauen", seo:"–", funnel:"Retention", persona:"Supply Chain", goal:"Adoption",
+   format:"Webinar", cta:"Newsletter", repurpose:["Webinar","Newsletter"], kpi:"Engagement", owner:"CS", status:"Idee"},
+
+  {month:"Dezember", thema:"Bestellvorschläge automatisieren", title:"Bestellvorschläge im Alltag: So bleibt die Kontrolle beim Disponenten",
+   cluster:"Adoption & Vertrauen", seo:"Cluster-Artikel", funnel:"Retention", persona:"Dispo", goal:"Adoption",
+   format:"Blog", cta:"Newsletter", repurpose:["Newsletter","LinkedIn"], kpi:"Engagement", owner:"CS", status:"Idee"},
+
+  {month:"Dezember", thema:"Bestellvorschläge automatisieren", title:"Adoption sichern: Wie Teams Bestellvorschlägen vertrauen lernen",
+   cluster:"Adoption & Vertrauen", seo:"–", funnel:"Retention", persona:"Dispo", goal:"Adoption",
+   format:"Webinar", cta:"Newsletter", repurpose:["Webinar","Newsletter"], kpi:"Engagement", owner:"CS", status:"Idee"}
+];
+
+/* ---------- Build filter options (focused set: thema, funnel, persona, format, status) ---------- */
+const filterEls = {};
+document.querySelectorAll('#filters select').forEach(sel=>{
+  const key = sel.dataset.key;
+  filterEls[key] = sel;
+  const vals = [...new Set(ITEMS.map(i=> key==='funnel' ? STAGE[i.funnel].label : i[key]))].sort();
+  vals.forEach(v=>{
+    const o=document.createElement('option'); o.value=v; o.textContent=v; sel.appendChild(o);
+  });
+  sel.addEventListener('change',()=>{ sel.classList.toggle('active', !!sel.value); render(); });
+});
+
+/* ---------- Build Thema legend ---------- */
+const themenLegend = document.getElementById('themenLegend');
+Object.entries(THEMA).forEach(([name,cfg])=>{
+  const el=document.createElement('span'); el.className='legend-item';
+  el.innerHTML=`<span class="legend-swatch sq" style="background:${cfg.color}"></span>${name}`;
+  themenLegend.appendChild(el);
+});
+document.getElementById('reset').addEventListener('click',()=>{
+  Object.values(filterEls).forEach(s=>{s.value='';s.classList.remove('active')});
+  render();
+});
+
+/* ---------- Render board ---------- */
+const board = document.getElementById('board');
+const countEl = document.getElementById('count');
+
+function matches(item){
+  const f = filterEls;
+  if(f.thema.value && item.thema!==f.thema.value) return false;
+  if(f.funnel.value && STAGE[item.funnel].label!==f.funnel.value) return false;
+  if(f.persona.value && item.persona!==f.persona.value) return false;
+  if(f.format.value && item.format!==f.format.value) return false;
+  if(f.status.value && item.status!==f.status.value) return false;
+  return true;
+}
+
+function cardHTML(item, idx){
+  const st = STAGE[item.funnel];
+  const th = THEMA[item.thema];
+  return `<div class="card ${st.cls}" data-idx="${idx}">
+    <div class="card-thema"><span class="tdot" style="background:${th.color}"></span>${th.short}</div>
+    <div class="card-top">
+      <span class="format-tag">${item.format}</span>
+      <span class="status-dot"><i style="background:${STATUS_COLOR[item.status]}"></i>${item.status}</span>
+    </div>
+    <div class="card-title">${item.title}</div>
+    <div class="card-meta">
+      <span class="chip funnel" style="background:${st.color}">${st.label}</span>
+      <span class="chip persona">${item.persona}</span>
+      <span class="chip">${item.goal}</span>
+    </div>
+    <div class="card-repurpose">
+      <span class="repurpose-ico">${RECYCLE_SVG}Repurposing</span>
+      ${item.repurpose.map(r=>`<span class="rp-chip">${r}</span>`).join('')}
+    </div>
+    <div class="card-foot">
+      <span class="cta-mini">↳ ${item.cta}</span>
+      <span class="owner-mini">${item.owner}</span>
+    </div>
+  </div>`;
+}
+
+function render(){
+  board.innerHTML='';
+  let total=0;
+  MONTHS.forEach(m=>{
+    const col=document.createElement('div'); col.className='month-col';
+    const items = ITEMS.map((it,idx)=>({it,idx})).filter(o=>o.it.month===m && matches(o.it));
+    total += items.length;
+    col.innerHTML = `<div class="month-head">
+        <span class="month-name">${m} <span>${MONTH_NUM[m]}/26</span></span>
+        <span class="month-count">${items.length}</span>
+      </div>`;
+    if(items.length===0){
+      col.innerHTML += `<div class="empty-month">Kein Eintrag</div>`;
+    } else {
+      items.forEach(o=> col.innerHTML += cardHTML(o.it,o.idx));
+    }
+    board.appendChild(col);
+  });
+  countEl.innerHTML = `<b>${total}</b> von ${ITEMS.length} Beiträgen`;
+  board.querySelectorAll('.card').forEach(c=>{
+    c.addEventListener('click',()=>openModal(ITEMS[+c.dataset.idx], +c.dataset.idx));
+  });
+}
+
+/* ---------- Modal ---------- */
+const overlay=document.getElementById('overlay');
+const modal=document.getElementById('modal');
+const REPURPOSE_HINT = {
+  "LinkedIn":"Post / Thought Leader Ad",
+  "Newsletter":"CRM-Strecke / Mailing",
+  "Sales Snippet":"Enablement fürs Sales-Team",
+  "Webinar":"Live-Session / Aufzeichnung"
+};
+function field(label,value,full){
+  return `<div class="field${full?' full':''}"><div class="field-label">${label}</div><div class="field-value">${value}</div></div>`;
+}
+function renderSubtasks(item, idx){
+  const total = item.repurpose.length;
+  let done = 0;
+  const rows = item.repurpose.map(ch=>{
+    const key = idx+"::"+ch;
+    const checked = !!checkState[key];
+    if(checked) done++;
+    return `<div class="subtask${checked?' checked':''}" data-key="${key}">
+      <span class="box">${CHECK_SVG}</span>
+      <span class="st-label">${ch}</span>
+      <span class="st-sub">${REPURPOSE_HINT[ch]||''}</span>
+    </div>`;
+  }).join('');
+  const allDone = done===total;
+  return `
+    <div class="subtasks-head">
+      <span class="st-title">${RECYCLE_SVG}Repurposing-Aufgaben</span>
+      <span class="st-progress${allDone?' done':''}">${done}/${total} erledigt</span>
+    </div>
+    <div class="subtasks">${rows}</div>`;
+}
+function openModal(item, idx){
+  const st=STAGE[item.funnel];
+  modal.innerHTML = `
+    <div class="modal-head">
+      <div class="modal-stage-bar" style="background:${st.color}"></div>
+      <div class="modal-month">${item.month} ${MONTH_NUM[item.month]}/2026 · ${st.label}</div>
+      <h2>${item.title}</h2>
+      <button class="modal-close" id="mclose">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="field-grid">
+        ${field('Thema',`<span class="badge" style="background:${THEMA[item.thema].color}1A;color:${THEMA[item.thema].color}">${item.thema}</span>`,true)}
+        ${field('Cluster',item.cluster)}
+        ${field('SEO-/AIO-Struktur',item.seo)}
+        ${field('Funnel Stage',`<span class="badge" style="background:${st.bg};color:${st.ink}">${st.label}</span>`)}
+        ${field('Zielpersona',item.persona)}
+        ${field('Zielsetzung',item.goal)}
+        ${field('Format',item.format)}
+        ${field('Primary CTA',`<span class="badge" style="background:var(--primary-soft);color:var(--primary-dark)">${item.cta}</span>`)}
+        ${field('KPI',item.kpi)}
+        ${field('Owner',item.owner)}
+        ${field('Status',`<span class="badge" style="background:${STATUS_COLOR[item.status]}22;color:${STATUS_COLOR[item.status]}">${item.status}</span>`)}
+      </div>
+      <div id="subtasksWrap">${renderSubtasks(item, idx)}</div>
+    </div>`;
+  overlay.classList.add('open');
+  document.getElementById('mclose').addEventListener('click',closeModal);
+  modal.querySelectorAll('.subtask').forEach(el=>{
+    el.addEventListener('click',()=>{
+      const key = el.dataset.key;
+      checkState[key] = !checkState[key];
+      document.getElementById('subtasksWrap').innerHTML = renderSubtasks(item, idx);
+      bindSubtasks(item, idx);
+    });
+  });
+}
+function bindSubtasks(item, idx){
+  modal.querySelectorAll('.subtask').forEach(el=>{
+    el.addEventListener('click',()=>{
+      const key = el.dataset.key;
+      checkState[key] = !checkState[key];
+      document.getElementById('subtasksWrap').innerHTML = renderSubtasks(item, idx);
+      bindSubtasks(item, idx);
+    });
+  });
+}
+function closeModal(){overlay.classList.remove('open')}
+overlay.addEventListener('click',e=>{if(e.target===overlay)closeModal()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
+
+render();
+</script>
+</body>
+</html>
